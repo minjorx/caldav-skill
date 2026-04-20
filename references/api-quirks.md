@@ -69,9 +69,23 @@ uv pip install caldav tomli -p /opt/hermes/.venv/bin/python3
 
 Dependencies: `caldav`, `tomli` (for TOML parsing of credentials), plus ` recurring-ical-events`, `tzdata`, `urllib3-future` as caldav transitive deps.
 
+## `Event.update()` does not exist on this server
+
+RFC 4791 implies PUT should overwrite an existing event, but the Zimbra/mxhichina server does not support HTTP PUT on existing resources — `caldav.Event` objects have no `.update()` method.
+
+**Workaround: delete and recreate**
+```python
+ev.delete()
+new_ics = build_updated_ics(ev.data, new_title, new_start, new_end)
+calendar.save_event(new_ics)
+```
+
+This is a common compatibility issue with RFC 4791 servers that don't fully implement WebDAV resource overwrite semantics.
+
 ## Live server details (mxhichina Zimbra)
 
 - Calendar URL pattern: `https://caldav.mxhichina.com/principals/users/user@domain.com/events/`
 - The `get_display_name()` returned `None`, falling back to URL path parsing
 - Events created with CRLF line endings are accepted; LF-only may be silently rejected
 - No free-busy endpoint visible; standard event CRUD works fine
+- `Event.update()` is not supported — use delete-and-recreate
